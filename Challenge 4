@@ -1,0 +1,41 @@
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(int argc, char *argv[]) {
+    printf("worker: ");
+    for (int i = 0; i < argc; i++) {
+        printf("%s ", argv[i]);
+    }
+    printf("\n");
+
+    char *env = getenv("MYVAR");
+    if (env != NULL) {
+        printf("MYVAR = %s\n", env);
+    }
+
+    return 0;
+}
+
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/wait.h>
+#include <stdlib.h>
+
+int main() {
+    char *args[] = {"./worker", "arg1", "arg2", NULL};
+    char *envp[] = {"MYVAR=hello", NULL};
+
+    pid_t pid = fork();
+
+    if (pid == 0) {
+        // Child runs worker
+        execle("./worker", "worker", "arg1", "arg2", NULL, envp);
+        perror("execle failed");
+        exit(1);
+    } else {
+        wait(NULL);
+        printf("Parent: worker finished.\n");
+    }
+
+    return 0;
+}

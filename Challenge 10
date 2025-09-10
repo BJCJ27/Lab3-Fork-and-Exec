@@ -1,0 +1,43 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <sys/wait.h>
+
+int max_concurrent = 3;
+
+int active_children = 0;
+
+void spawn_task(char *arg) {
+    pid_t pid = fork();
+    if (pid == 0) {
+        printf("Worker started on %s (PID=%d)\n", arg, getpid());
+        sleep(2);  // Simulate work
+        printf("Worker done on %s (PID=%d)\n", arg, getpid());
+        exit(0);
+    }
+    active_children++;
+}
+
+int main(int argc, char *argv[]) {
+    if (argc < 3) {
+        fprintf(stderr, "Usage: %s M file1 file2 ...\n", argv[0]);
+        return 1;
+    }
+
+    max_concurrent = atoi(argv[1]);
+
+    int i = 2;
+    while (i < argc || active_children > 0) {
+        while (active_children < max_concurrent && i < argc) {
+            spawn_task(argv[i]);
+            i++;
+        }
+
+        int status;
+        if (wait(&status) > 0) {
+            active_children--;
+        }
+    }
+
+    return 0;
+}

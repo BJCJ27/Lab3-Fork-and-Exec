@@ -1,0 +1,32 @@
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/wait.h>
+#include <stdlib.h>
+
+int main() {
+    int pipefd[2];
+    pipe(pipefd);
+
+    pid_t pid = fork();
+
+    if (pid == 0) {
+        // Child: reads from pipe
+        close(pipefd[1]);  // Close write end
+        int sum = 0, num;
+        while (read(pipefd[0], &num, sizeof(int)) > 0) {
+            sum += num;
+        }
+        close(pipefd[0]);
+        printf("Sum = %d\n", sum);
+    } else {
+        // Parent: writes 1 to 10
+        close(pipefd[0]);  // Close read end
+        for (int i = 1; i <= 10; i++) {
+            write(pipefd[1], &i, sizeof(int));
+        }
+        close(pipefd[1]);
+        wait(NULL);
+    }
+
+    return 0;
+}
